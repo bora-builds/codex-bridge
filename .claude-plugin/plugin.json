@@ -1,0 +1,44 @@
+{
+  "name": "codex-bridge",
+  "version": "0.1.0",
+  "description": "Work with the OpenAI Codex CLI (your ChatGPT sign-in) from this chat: refined prompts, a conversation Codex remembers, and image generation.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "codexPath": {
+      "type": "string",
+      "title": "Codex executable",
+      "description": "Name or full path of the Codex CLI. Leave as 'codex' unless it is not on PATH.",
+      "default": "codex"
+    },
+    "timeoutSeconds": {
+      "type": "number",
+      "title": "Timeout (seconds)",
+      "description": "How long one Codex run may take before it is stopped (30 to 600).",
+      "default": 300
+    },
+    "model": {
+      "type": "string",
+      "title": "Codex model (optional)",
+      "description": "Passed to codex as -m. Leave empty to use your Codex default.",
+      "default": ""
+    },
+    "workDir": {
+      "type": "string",
+      "title": "Codex working folder (optional)",
+      "description": "Folder Codex runs in. Empty = a private empty folder (~/.claude/codex-bridge/workspace). Set a project folder to point Codex at that project (its .env files are marked denied, with the same limits as the Restrict Codex file reads option).",
+      "default": ""
+    },
+    "outputDir": {
+      "type": "string",
+      "title": "Image output folder (optional)",
+      "description": "Generated images are copied here. Empty = a codex-images folder in the session's project, so the app can preview them.",
+      "default": ""
+    },
+    "restrictReads": {
+      "type": "boolean",
+      "title": "Restrict Codex file reads",
+      "description": "On (recommended): Codex gets a permission profile that denies your home folder except its working folder, and is told so. Its model usually obeys, but on Windows the OS does not enforce it, so treat it as a guard rail, not a wall. Off: plain read-only mode (writes are always blocked).",
+      "default": true
+    }
+  }
+}
