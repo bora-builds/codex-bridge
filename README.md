@@ -16,8 +16,6 @@ Nothing sensitive gets sent unless you say yes.
 /codex-image a flat icon of a bridge, 512x512
 ```
 
-I built this with AI's help. I decided how it should work and tested it.
-
 ## What it does
 
 - **Remembers the conversation.** You can ask follow-up questions. If the old
@@ -153,3 +151,7 @@ tests/                       Test suites and the stand-in engine
 Codex saves them in `~/.codex/sessions/`. `/codex-new` doesn't delete anything.
 You can reopen one with `codex resume <id>`, or remove it with
 `codex delete <id>`.
+
+---
+
+I built this with AI's help. I decided how it should work and tested it.
