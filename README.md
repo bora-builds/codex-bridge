@@ -84,7 +84,8 @@ Help me set up the codex-bridge plugin from https://github.com/bora-builds/codex
 
 ## Getting started
 
-Prefer to do it by hand? You need [Claude Code](https://claude.com/claude-code), Node.js and a ChatGPT
+Prefer to do it by hand? You need
+[Claude Code](https://claude.com/claude-code), Node.js, Git and a ChatGPT
 account.
 
 ```bash
