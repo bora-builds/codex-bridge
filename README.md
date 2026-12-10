@@ -65,9 +65,24 @@ flowchart LR
 - **No telemetry.** The plugin makes no network calls of its own; only the
   official Codex CLI talks to OpenAI.
 
+## Set up with Claude
+
+Paste this into Claude Code and it will walk you through the installation:
+
+```text
+Help me set up the codex-bridge plugin from https://github.com/bora-builds/codex-bridge
+
+1. Read the README and look through the code first, and tell me what it does and anything I should be careful about.
+2. Check that Node.js, Git and the Codex CLI are installed. Ask me before installing anything.
+3. Clone the repo into ~/.claude/mods/codex-bridge.
+4. Have me run "codex login" myself and choose "Sign in with ChatGPT".
+5. Add the folder's full path to CLAUDE_CODE_PLUGIN_DIRS under "env" in ~/.claude/settings.json, keeping my existing settings. Show me the change before saving.
+6. Tell me to restart Claude Code, then run /codex-status to check it works.
+```
+
 ## Getting started
 
-You need [Claude Code](https://claude.com/claude-code), Node.js and a ChatGPT
+Prefer to do it by hand? You need [Claude Code](https://claude.com/claude-code), Node.js and a ChatGPT
 account.
 
 ```bash
