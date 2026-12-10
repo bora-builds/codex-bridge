@@ -11,6 +11,8 @@ it to Codex, and brings the reply (or generated image) back into the chat.
 /codex-image a flat icon of a bridge, 512x512
 ```
 
+Built with AI assistance. I designed the behaviour and tested it.
+
 ## Highlights
 
 - **Persistent conversations.** Codex remembers earlier messages; later requests
