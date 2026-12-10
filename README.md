@@ -1,32 +1,35 @@
 # codex-bridge
 
-**Use OpenAI's Codex CLI from inside a Claude Code chat, with the user in control of what gets sent.**
+**Lets Claude ask Codex for help, without leaving the chat.**
 
-A Claude Code plugin, written in TypeScript/TSX, that connects two AI coding
-agents: Claude turns a rough request into a clear prompt, shows it to you, hands
-it to Codex, and brings the reply (or generated image) back into the chat.
+## The idea
+
+I use Claude Code a lot, but sometimes I want a second opinion from OpenAI's
+Codex. Jumping between the two is annoying, so I connected them. Claude tidies
+up your question, shows it to you, sends it to Codex and brings back the answer
+(or the picture).
+
+Nothing sensitive gets sent unless you say yes.
 
 ```text
 /codex review my retry logic for race conditions
 /codex-image a flat icon of a bridge, 512x512
 ```
 
-Built with AI assistance. I designed the behaviour and tested it.
+I built this with AI's help. I decided how it should work and tested it.
 
-## Highlights
+## What it does
 
-- **Persistent conversations.** Codex remembers earlier messages; later requests
-  resume the same session, and a lost session is replaced once, with a notice.
-- **Parallel lanes.** Up to 4 independent Codex conversations run at the same
-  time, each with its own history and lock.
-- **Consent before anything sensitive.** Prompts that look like they contain a
-  secret are held until you approve them. Project access and image uploads each
-  need a confirmation dialog, and no answer means no.
-- **Image generation.** New images are detected, copied into your project and
-  kept out of Git automatically.
-- **Plain-language errors** for a missing CLI, expired sign-in, usage limits and
-  timeouts.
-- **43 tests** that run against a stand-in engine, so they never call OpenAI.
+- **Remembers the conversation.** You can ask follow-up questions. If the old
+  chat gets lost, it starts a new one and tells you.
+- **Runs up to 4 chats at once,** and they don't get mixed up.
+- **Asks before sending anything risky.** If your message looks like it has a
+  password or key in it, it waits for you. Same for sharing your project or an
+  image. If you don't answer, that's a no.
+- **Makes images.** New ones get saved into your project and kept out of Git.
+- **Explains problems normally,** like when you're not signed in or you've hit
+  your limit.
+- **Has 43 tests,** and none of them actually call OpenAI.
 
 ## How it works
 
@@ -42,34 +45,34 @@ flowchart LR
     P --> R([Chat and side pane])
 ```
 
-## Engineering decisions
+## Problems it had to solve
 
-| Problem | Approach |
+| Problem | Fix |
 | --- | --- |
-| A prompt is untrusted text and could be read as shell syntax | Codex is started with an argument array, and the prompt is passed on **stdin**, never as part of the command. |
-| API keys in the environment could be picked up by accident | `OPENAI_API_KEY` and `CODEX_API_KEY` are blanked for the child process. It uses your `codex login` only. |
-| The model should not be able to approve its own risky request | Confirmations are dialogs only the user can answer. If none can be shown, the request is refused. |
-| A secret warning must not leak the secret | Findings are reported by type, and the flagged prompt is left out of the log. |
-| One Codex conversation can only take one turn at a time | A lock per lane: different lanes overlap, a busy lane refuses rather than queues. |
-| On Windows, npm installs `codex.cmd`, which cannot start without a shell | Falls back to running Codex's JavaScript entry point with Node. |
-| A user's Codex config could loosen the sandbox | Every run ignores it and sets its own permissions. |
+| Your message could accidentally be run as a command | It's passed to Codex as plain input (**stdin**), never as part of the command. |
+| Codex could pick up API keys sitting on your computer | `OPENAI_API_KEY` and `CODEX_API_KEY` are blanked. It only uses your `codex login`. |
+| The AI could try to approve its own risky request | Only you can click the confirmation. If it can't ask you, it says no. |
+| Warning you about a password shouldn't leak the password | It only says what type it found, and keeps that message out of the log. |
+| One Codex chat can only do one thing at a time | Each chat gets a lock. A busy one says so instead of queueing. |
+| Windows installs Codex as `codex.cmd`, which won't start normally | It runs Codex through Node instead. |
+| Your own Codex settings could make it less safe | It ignores them and sets its own permissions every time. |
 
-## Security model, including its limits
+## What it can't do
 
-- **Writes are blocked** by Codex's read-only sandbox. Tested on Windows: the
-  operating system denied the write.
-- **Read restrictions are a guard rail, not a wall.** Codex is given a
-  permission profile that denies your home folder, but testing showed Windows
-  does **not** enforce it. Codex's model usually obeys, which is not a
-  guarantee. Don't rely on it to protect secrets.
-- **Secret detection is pattern-based.** It catches common key and token formats,
-  not everything.
-- **No telemetry.** The plugin makes no network calls of its own; only the
-  official Codex CLI talks to OpenAI.
+I'd rather be honest about this:
+
+- **It can't change your files.** Codex runs read-only, and on Windows the
+  system really did block it when tested.
+- **But it can't fully stop Codex reading them.** It's told not to look in your
+  home folder, but testing showed Windows **doesn't** enforce that. It usually
+  listens, but don't rely on it to protect secrets.
+- **The password check isn't perfect.** It spots common kinds of keys, not all
+  of them.
+- **It doesn't track you.** Only the official Codex tool talks to OpenAI.
 
 ## Set up with Claude
 
-Paste this into Claude Code and it will walk you through the installation:
+Paste this into Claude Code and it'll walk you through it:
 
 ```text
 Help me set up the codex-bridge plugin from https://github.com/bora-builds/codex-bridge
@@ -82,11 +85,10 @@ Help me set up the codex-bridge plugin from https://github.com/bora-builds/codex
 6. Tell me to restart Claude Code, then run /codex-status to check it works.
 ```
 
-## Getting started
+## Or do it yourself
 
-Prefer to do it by hand? You need
-[Claude Code](https://claude.com/claude-code), Node.js, Git and a ChatGPT
-account.
+You need [Claude Code](https://claude.com/claude-code), Node.js, Git and a
+ChatGPT account.
 
 ```bash
 npm i -g @openai/codex
@@ -96,37 +98,36 @@ git clone https://github.com/bora-builds/codex-bridge.git
 claude --plugin-dir ./codex-bridge
 ```
 
-To load it in every session, add the folder's path to `CLAUDE_CODE_PLUGIN_DIRS`
+To have it load every time, add the folder's path to `CLAUDE_CODE_PLUGIN_DIRS`
 under `env` in `~/.claude/settings.json`.
 
-On Windows the read restriction needs Codex's elevated sandbox, which Codex
-offers to set up the first time you run it interactively. Without it the plugin
-says so and sends nothing.
+On Windows it needs Codex's elevated sandbox, which Codex offers to set up the
+first time you run it. Without it, nothing gets sent and it tells you why.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `/codex <request>` | Claude refines your request, shows the prompt, sends it and shows the reply. If the request is ambiguous, it asks one question first. |
-| `/codex-raw <prompt>` | Sends your words exactly as typed. |
-| `/codex-image <request>` | Asks Codex to generate images. |
-| `/codex-new` | Starts a fresh conversation and clears all lanes. |
-| `/codex-status` | Checks the CLI and sign-in, and shows the current settings. |
+| `/codex <request>` | Claude tidies up your question, shows it, sends it and shows the answer. If it's unclear, it asks you one question first. |
+| `/codex-raw <prompt>` | Sends exactly what you typed. |
+| `/codex-image <request>` | Asks Codex to make images. |
+| `/codex-new` | Starts fresh. |
+| `/codex-status` | Checks it's installed and signed in, and shows your settings. |
 
-Optional flags, placed before the text:
+You can add these before your question:
 
-- `--project`: let Codex read the current project folder for this request.
-- `--ref <image path>`: attach a reference image (png, jpg, gif or webp; up to 4,
+- `--project`: let Codex read your current project folder, just this once.
+- `--ref <image path>`: attach a picture (png, jpg, gif or webp; up to 4,
   20 MB each).
 
-Claude can also call Codex directly when you say "ask Codex ...", or delegate a
+You can also just say "ask Codex ..." and Claude will do it, or hand a whole
 task to the `codex-bridge:codex` subagent.
 
 ## Settings
 
-Available in `/config`: Codex executable, timeout (30 to 600 seconds, default
-300), model, working folder, image output folder, and whether to restrict
-Codex's file reads.
+In `/config` you can change where Codex is, the timeout (30 to 600 seconds,
+normally 300), the model, the working folder, where images go and whether to
+restrict what Codex reads.
 
 ## Tests
 
@@ -134,11 +135,11 @@ Codex's file reads.
 claude plugin test .
 ```
 
-The 43 tests cover the side pane on every surface, session resume, parallel
-lanes, the consent dialogs, secret handling, error messages, image collection and
-the Windows launcher fallback.
+The 43 tests check the side pane, picking up old chats, running several at once,
+the confirmations, password detection, error messages, saving images and the
+Windows workaround.
 
-## Project layout
+## What's in here
 
 ```text
 .claude-plugin/plugin.json   Manifest and user settings
@@ -147,8 +148,8 @@ types/index.d.ts             Types for the plugin's stored state
 tests/                       Test suites and the stand-in engine
 ```
 
-## Conversation history
+## Old chats
 
-Codex stores each session under `~/.codex/sessions/`. `/codex-new` only forgets
-the current session id; it deletes nothing. Reopen a session with
-`codex resume <id>`, or remove it with `codex delete <id>`.
+Codex saves them in `~/.codex/sessions/`. `/codex-new` doesn't delete anything.
+You can reopen one with `codex resume <id>`, or remove it with
+`codex delete <id>`.
